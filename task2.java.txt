@@ -1,0 +1,79 @@
+import java.time.LocalDate;
+import java.util.*;
+
+public class LibraryManagementSystem {
+static class Book {
+UUID id = UUID.randomUUID();
+String title, author, genre;
+boolean isIssued;
+Member issuedTo;
+LocalDate dueDate;
+Queue<Member> reservations = new LinkedList<>();
+
+Book(String t, String a, String g){ title=t; author=a; genre=g; }
+public String toString(){ return title+" by "+author+(isIssued?" (Issued)":" (Available)"); }
+}
+
+static abstract class Member {
+UUID id = UUID.randomUUID();
+String name;
+int maxBooks;
+List<Book> issued = new ArrayList<>();
+Member(String n,int m){ name=n; maxBooks=m; }
+abstract int getMaxDays();
+public String toString(){ return name; }
+}
+
+static class Student extends Member{ Student(String n){ super(n,3);} int getMaxDays(){return 14;} }
+static class Teacher extends Member{ Teacher(String n){ super(n,5);} int getMaxDays(){return 30;} }
+static class Guest extends Member{ Guest(String n){ super(n,1);} int getMaxDays(){return 7;} }
+
+static class Library{
+Map<UUID,Book> books=new HashMap<>();
+Map<UUID,Member> members=new HashMap<>();
+
+void addBook(Book b){ books.put(b.id,b); }
+void addMember(Member m){ members.put(m.id,m); }
+
+void issue(Book b,Member m){
+if(b.isIssued||m.issued.size()>=m.maxBooks) return;
+b.isIssued=true; b.issuedTo=m; b.dueDate=LocalDate.now().plusDays(m.getMaxDays());
+m.issued.add(b);
+}
+
+void ret(Book b,Member m){
+if(b.issuedTo!=m) return;
+m.issued.remove(b);
+if(!b.reservations.isEmpty()){
+Member next=b.reservations.poll();
+issue(b,next);
+}else{
+b.isIssued=false; b.issuedTo=null; b.dueDate=null;
+}
+}
+
+void reserve(Book b,Member m){ if(b.isIssued) b.reservations.add(m); }
+
+void showIssued(Member m){
+for(Book b:m.issued) System.out.println(b+" due "+b.dueDate);
+}
+}
+
+public static void main(String[] args){
+Library lib=new Library();
+Book java=new Book("Java","James","CS");
+lib.addBook(java);
+Student s=new Student("Bhavana");
+Teacher t=new Teacher("Kumar");
+lib.addMember(s); lib.addMember(t);
+
+lib.issue(java,s);
+System.out.println("Student issued:");
+lib.showIssued(s);
+
+lib.reserve(java,t);
+lib.ret(java,s);
+System.out.println("Teacher got after return:");
+lib.showIssued(t);
+}
+}
